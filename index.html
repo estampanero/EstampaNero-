@@ -2637,6 +2637,11 @@ html.guardian-ui-fix img,html.guardian-ui-fix video,html.guardian-ui-fix canvas,
 .upd-status{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
 .upd-status-main{flex:1;min-width:220px}
 .upd-version{font-size:22px;font-weight:950;letter-spacing:-.02em;line-height:1.15}
+.upd-install-top{margin-top:14px;padding:14px;border:1px solid var(--ok-line);background:var(--ok-bg);border-radius:14px}
+.upd-install-top-title{color:var(--ok-ink);font-weight:950;font-size:16px;line-height:1.35}
+.upd-install-top-text{margin:6px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink)}
+.upd-install-top-actions{display:grid;gap:8px;margin-top:12px}
+@media(min-width:700px){.upd-install-top-actions{grid-template-columns:1fr auto;align-items:stretch}.upd-install-top-actions .btn:not(.big){min-width:170px}}
 .upd-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
 @media(min-width:700px){.upd-grid{grid-template-columns:1fr 1fr}}
 .upd-check{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);margin-top:8px;min-width:0}
@@ -3800,6 +3805,14 @@ window.hideSplash=function(){var s=document.getElementById('splash');if(!s||s.cl
           <p class="small muted" id="updateStatusText" style="margin:6px 0 0;line-height:1.6">Conectado a tu repositorio de GitHub <strong style="color:var(--ink)">estampanero/EstampaNero-</strong>. Nero Guardián solo aceptará versiones publicadas ahí, verificadas antes de instalar y con copia previa de tus datos.</p>
         </div>
         <span class="status-pill manual" id="updateStatusPill">CONECTADO</span>
+      </div>
+      <div class="upd-install-top hidden" id="updateInstallTop">
+        <div class="upd-install-top-title" id="updateInstallTopTitle">✅ Versión nueva verificada y lista</div>
+        <p class="upd-install-top-text" id="updateInstallTopText">Instálala desde aquí: primero se guarda una copia interna y se descarga tu copia .json, y la versión nueva se instala encima, sin desinstalar y sin borrar tus datos.</p>
+        <div class="upd-install-top-actions">
+          <button class="btn teal big" type="button" id="updateInstallBtnTop" onclick="updateInstall()">⬇ Copia previa e instalar actualización</button>
+          <button class="btn" type="button" id="updateDismissBtnTop" onclick="updateDismiss()">Ahora no, recuérdamelo luego</button>
+        </div>
       </div>
       <div class="notice blue" style="margin-top:12px"><strong>Cómo te protege:</strong> EstampaNero solo acepta versiones publicadas en <strong>tu</strong> repositorio de GitHub, con número mayor que el actual y con huella de verificación (SHA-256 del instalador o el <em>latest.yml</em> que usa el actualizador de PC). Si algo no cuadra, Nero Guardián lo rechaza, lo anota y te avisa. <strong>Nunca</strong> se instala nada sin tu permiso y antes siempre se descarga tu copia .json. Tus datos viven aparte del programa: actualizar encima no los borra.</div>
       <div class="divider"></div>
@@ -5435,8 +5448,8 @@ window.setTheme=function(mode){ if(!['auto','light','dark'].includes(mode)) retu
 window.cycleTheme=function(){ const order=['auto','dark','light']; setTheme(order[(order.indexOf(getThemeMode())+1)%order.length]); };
 function initTheme(){ applyTheme(getThemeMode()); applyPalette(); applyFont(); syncThemeUI(); syncPaletteUI(); syncFontUI(); initNero(); }
 /* ---------- Ajustes: secciones desplegables ---------- */
-window.toggleAcc=function(id,force){ const el=document.getElementById(id); if(!el) return; if(el.hasAttribute('data-admin-only')&&!isAdminSession()){ el.classList.remove('open'); toast('🔐 Ese apartado es solo para el admin'); return; } const open=(typeof force==='boolean')?force:!el.classList.contains('open'); el.classList.toggle('open',open); const head=el.querySelector('.acc-head'); if(head) head.setAttribute('aria-expanded',open?'true':'false'); };
-window.openSettingsSection=function(id){ const sec=document.getElementById(id); if(sec&&sec.hasAttribute('data-admin-only')&&!isAdminSession()){ toast('🔐 Ese apartado es solo para el admin'); return; } window.toggleAcc(id,true); const el=document.getElementById(id); if(!el) return; const reduce=(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)||document.body.classList.contains('power-save'); setTimeout(function(){ el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}); },reduce?0:380); };
+window.toggleAcc=function(id,force){ const el=document.getElementById(id); if(!el) return; if(el.hasAttribute('data-admin-only')&&!isAdminSession()){ el.classList.remove('open'); toast('🔐 Ese apartado es solo para el admin'); return; } const open=(typeof force==='boolean')?force:!el.classList.contains('open'); if(open&&id==='acc-actualizaciones'&&typeof renderUpdates==='function'){ try{ renderUpdates(); }catch(e){} } el.classList.toggle('open',open); const head=el.querySelector('.acc-head'); if(head) head.setAttribute('aria-expanded',open?'true':'false'); };
+window.openSettingsSection=function(id){ const sec=document.getElementById(id); if(sec&&sec.hasAttribute('data-admin-only')&&!isAdminSession()){ toast('🔐 Ese apartado es solo para el admin'); return; } if(id==='acc-actualizaciones'&&typeof renderUpdates==='function'){ try{ renderUpdates(); }catch(e){} } window.toggleAcc(id,true); const el=document.getElementById(id); if(!el) return; const reduce=(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)||document.body.classList.contains('power-save'); setTimeout(function(){ el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}); },reduce?0:380); };
 /* ---------- Ahorro de energía: sin animaciones (Ajustes) ---------- */
 const POWER_KEY='estampanero_ahorro_v1';
 function powerSaveOn(){ try{ return localStorage.getItem(POWER_KEY)==='1'; }catch(e){ return false; } }
@@ -9858,6 +9871,46 @@ function renderUpdates(){
     installBtn.style.opacity=ready?'1':'.55';
     installBtn.textContent=updateInstalling?'⬇ Preparando copia e instalación…':
       cfg.pending?('⬇ Copia previa e instalar '+cfg.pending.version):'⬇ Copia previa e instalar actualización';
+  }
+  /* Botón de instalar visible arriba, junto al aviso de versión
+     disponible: antes solo estaba al final de la verificación y
+     había que bajar mucho para verlo. Mismo updateInstall() de
+     siempre (re-verifica, copia previa .json e instala encima). */
+  const installTop=document.getElementById('updateInstallTop');
+  if(installTop){
+    const showTop=!!cfg.pending;
+    installTop.classList.toggle('hidden',!showTop);
+    if(showTop){
+      const validTop=updatePendingStillValid(cfg);
+      const readyTop=admin&&validTop&&!updateInstalling&&!updateChecking;
+      const topTitle=document.getElementById('updateInstallTopTitle');
+      if(topTitle) topTitle.textContent=updateInstalling
+        ?'⬇ Instalando EstampaNero '+cfg.pending.version+'…'
+        :'✅ EstampaNero '+cfg.pending.version+' verificada y lista para instalar';
+      const topText=document.getElementById('updateInstallTopText');
+      if(topText) topText.textContent=updateInstalling
+        ?'Preparando tu copia previa y la instalación. No cierres EstampaNero hasta que termine.'
+        :updateChecking
+          ?'Nero Guardián está re-verificando la versión en tu GitHub antes de instalar. Un momento…'
+          :!validTop
+            ?'Esta versión ya no coincide con tu repositorio configurado, así que no se puede instalar. Pulsa «Comprobar ahora» más abajo para volver a verificarla.'
+            :'Instálala desde aquí: primero se guarda una copia interna y se descarga tu copia .json, y la versión nueva se instala encima, sin desinstalar y sin borrar tus datos.';
+      const installBtnTop=document.getElementById('updateInstallBtnTop');
+      if(installBtnTop){
+        installBtnTop.disabled=!readyTop;
+        installBtnTop.style.opacity=readyTop?'1':'.55';
+        installBtnTop.textContent=updateInstalling?'⬇ Preparando copia e instalación…'
+          :updateChecking?'🔍 Re-verificando en GitHub…'
+          :'⬇ Copia previa e instalar EstampaNero '+cfg.pending.version;
+      }
+      const dismissBtnTop=document.getElementById('updateDismissBtnTop');
+      if(dismissBtnTop){
+        const canTop=admin&&!updateInstalling&&cfg.dismissedVersion!==cfg.pending.version;
+        dismissBtnTop.disabled=!canTop;
+        dismissBtnTop.style.opacity=canTop?'1':'.55';
+        dismissBtnTop.textContent=cfg.dismissedVersion===cfg.pending.version?'Pospuesta: te espera aquí':'Ahora no, recuérdamelo luego';
+      }
+    }
   }
   const dismissBtn=document.getElementById('updateDismissBtn');
   if(dismissBtn){
