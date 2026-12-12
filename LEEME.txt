@@ -1,0 +1,8 @@
+EstampaNero para Windows 11
+1. Instala Node.js LTS desde nodejs.org
+2. Descomprime esta carpeta
+3. Abre una terminal en la carpeta
+4. Ejecuta: npm install
+5. Para probarla: npm start
+6. Para crear el instalador .exe: npm run dist
+El instalador queda en la carpeta dist.
